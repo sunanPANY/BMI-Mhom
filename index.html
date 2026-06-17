@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>คำนวณ BMI</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --purple: #534AB7;
+    --purple-light: #EEEDFE;
+    --purple-dark: #3C3489;
+    --teal: #1D9E75;
+    --teal-light: #E1F5EE;
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --amber: #854F0B;
+    --amber-light: #FAEEDA;
+    --red: #A32D2D;
+    --red-light: #FCEBEB;
+    --gray-bg: #F5F5F7;
+    --card-bg: #FFFFFF;
+    --text: #1C1C1E;
+    --text-muted: #6C6C70;
+    --border: rgba(0,0,0,0.1);
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    background: var(--gray-bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .top-bar {
+    background: rgba(245,245,247,0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 0.5px solid var(--border);
+    padding: 12px 20px;
+    padding-top: calc(12px + env(safe-area-inset-top));
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .top-bar h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .top-bar p { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+
+  .content { padding: 20px 16px; max-width: 430px; margin: 0 auto; }
+
+  .section-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 0 4px 8px;
+  }
+
+  .card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .input-row {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .input-row:last-child { border-bottom: none; }
+
+  .row-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    margin-right: 12px;
+    flex-shrink: 0;
+  }
+  .row-label { flex: 1; }
+  .row-label .name { font-size: 16px; font-weight: 400; }
+  .row-label .sub { font-size: 13px; color: var(--text-muted); }
+
+  .row-right { display: flex; align-items: center; gap: 4px; }
+  .row-right input[type="number"] {
+    width: 70px;
+    height: 36px;
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    background: var(--gray-bg);
+    font-size: 17px;
+    font-weight: 500;
+    text-align: center;
+    color: var(--purple);
+    outline: none;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .row-right input[type="number"]::-webkit-inner-spin-button,
+  .row-right input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .row-right input[type="number"]:focus {
+    border-color: var(--purple);
+    background: var(--purple-light);
+  }
+  .row-right .unit-label { font-size: 14px; color: var(--text-muted); min-width: 24px; }
+
+  .slider-row { padding: 4px 16px 14px; }
+  .slider-row input[type="range"] {
+    width: 100%;
+    height: 4px;
+    -webkit-appearance: none;
+    appearance: none;
+    border-radius: 99px;
+    outline: none;
+    cursor: pointer;
+  }
+  .slider-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--purple);
+    box-shadow: 0 1px 4px rgba(83,74,183,0.4);
+  }
+
+  .calc-btn {
+    width: 100%;
+    height: 52px;
+    border: none;
+    border-radius: 14px;
+    background: var(--purple);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 20px;
+    letter-spacing: -0.2px;
+    transition: transform 0.1s, background 0.15s;
+  }
+  .calc-btn:active { transform: scale(0.97); background: var(--purple-dark); }
+
+  .result-wrap { display: none; }
+
+  .bmi-hero {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 24px 20px 20px;
+    text-align: center;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .bmi-hero .val { font-size: 64px; font-weight: 700; letter-spacing: -2px; line-height: 1; color: var(--purple); }
+  .bmi-hero .val-unit { font-size: 16px; color: var(--text-muted); margin: 4px 0 12px; }
+  .badge {
+    display: inline-block;
+    font-size: 15px; font-weight: 500;
+    padding: 6px 18px;
+    border-radius: 99px;
+  }
+
+  .bar-section { padding: 0 4px; margin-top: 16px; }
+  .bar-track {
+    height: 10px;
+    border-radius: 99px;
+    background: linear-gradient(to right, #5DCAA5 0%, #5DCAA5 29%, #378ADD 29%, #378ADD 50%, #EF9F27 50%, #EF9F27 70%, #E24B4A 70%, #E24B4A 100%);
+    position: relative;
+  }
+  .bar-thumb {
+    position: absolute;
+    top: 50%; transform: translate(-50%, -50%);
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--purple);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    transition: left 0.4s cubic-bezier(.34,1.56,.64,1);
+  }
+  .bar-labels { display: flex; justify-content: space-between; margin-top: 8px; }
+  .bar-labels span { font-size: 10px; color: var(--text-muted); }
+
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .stat-card {
+    background: var(--card-bg);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .stat-card .s-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+  .stat-card .s-value { font-size: 18px; font-weight: 600; color: var(--text); }
+  .stat-card .s-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .advice-card {
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .legend-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-muted); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --gray-bg: #1C1C1E;
+      --card-bg: #2C2C2E;
+      --text: #FFFFFF;
+      --text-muted: #8E8E93;
+      --border: rgba(255,255,255,0.1);
+    }
+    .top-bar { background: rgba(28,28,30,0.92); }
+    .row-right input[type="number"] { background: #3A3A3C; color: #A29DF0; }
+    .row-right input[type="number"]:focus { background: #2D2B4E; }
+    .slider-row input[type="range"] { background: #3A3A3C; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <h1>คำนวณ BMI</h1>
+  <p>Body Mass Index</p>
+</div>
+
+<div class="content">
+
+  <p class="section-label">ข้อมูลร่างกาย</p>
+  <div class="card">
+    <div class="input-row">
+      <div class="row-icon" style="background:#E1F5EE;">📏</div>
+      <div class="row-label">
+        <div class="name">ส่วนสูง</div>
+      </div>
+      <div class="row-right">
+        <input type="number" id="height" value="165" min="100" max="220" oninput="syncSlider('height')" />
+        <span class="unit-label">ซม.</span>
+      </div>
+    </div>
+    <div class="slider-row">
+      <input type="range" id="height-slider" min="100" max="220" value="165"
+        style="background: linear-gradient(to right, #534AB7 0%, #534AB7 50%, #D3D1C7 50%, #D3D1C7 100%);"
+        oninput="syncInput('height')" />
+    </div>
+
+    <div class="input-row">
+      <div class="row-icon" style="background:#EEEDFE;">⚖️</div>
+      <div class="row-label">
+        <div class="name">น้ำหนัก</div>
+      </div>
+      <div class="row-right">
+        <input type="number" id="weight" value="60" min="20" max="200" oninput="syncSlider('weight')" />
+        <span class="unit-label">กก.</span>
+      </div>
+    </div>
+    <div class="slider-row">
+      <input type="range" id="weight-slider" min="20" max="200" value="60"
+        style="background: linear-gradient(to right, #534AB7 0%, #534AB7 22%, #D3D1C7 22%, #D3D1C7 100%);"
+        oninput="syncInput('weight')" />
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="calculate()">คำนวณ BMI</button>
+
+  <div class="result-wrap" id="result-wrap">
+
+    <div class="bmi-hero">
+      <div class="val" id="bmi-val">—</div>
+      <div class="val-unit">ค่า BMI ของคุณ</div>
+      <span class="badge" id="bmi-badge">—</span>
+      <div class="bar-section">
+        <div class="bar-track">
+          <div class="bar-thumb" id="bar-thumb" style="left:50%;"></div>
+        </div>
+        <div class="bar-labels">
+          <span>ผอม</span>
+          <span>ปกติ</span>
+          <span>เกินเกณฑ์</span>
+          <span>อ้วน</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="s-label">น้ำหนักที่เหมาะสม</div>
+        <div class="s-value" id="ideal-weight">—</div>
+        <div class="s-sub">กิโลกรัม</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-label">BMI ปกติ (เอเชีย)</div>
+        <div class="s-value" style="color: var(--blue);">18.5 – 22.9</div>
+        <div class="s-sub">เกณฑ์มาตรฐาน</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-label">ส่วนสูงที่ใช้คำนวณ</div>
+        <div class="s-value" id="used-height">—</div>
+        <div class="s-sub">เซนติเมตร</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-label">น้ำหนักที่ใช้คำนวณ</div>
+        <div class="s-value" id="used-weight">—</div>
+        <div class="s-sub">กิโลกรัม</div>
+      </div>
+    </div>
+
+    <div class="advice-card" id="advice-card">—</div>
+
+    <div class="legend-row">
+      <div class="legend-item"><div class="legend-dot" style="background:#5DCAA5;"></div>ผอม &lt;18.5</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#378ADD;"></div>ปกติ 18.5–22.9</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#EF9F27;"></div>น้ำหนักเกิน 23–29.9</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#E24B4A;"></div>อ้วน ≥30</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function updateSliderTrack(id, val, min, max) {
+  const pct = ((val - min) / (max - min) * 100).toFixed(1);
+  document.getElementById(id + '-slider').style.background =
+    `linear-gradient(to right, #534AB7 0%, #534AB7 ${pct}%, #D3D1C7 ${pct}%, #D3D1C7 100%)`;
+}
+function syncInput(field) {
+  const slider = document.getElementById(field + '-slider');
+  const input = document.getElementById(field);
+  input.value = slider.value;
+  const min = +slider.min, max = +slider.max;
+  updateSliderTrack(field, +slider.value, min, max);
+}
+function syncSlider(field) {
+  const input = document.getElementById(field);
+  const slider = document.getElementById(field + '-slider');
+  if (input.value) {
+    slider.value = input.value;
+    updateSliderTrack(field, +input.value, +slider.min, +slider.max);
+  }
+}
+function calculate() {
+  const h = parseFloat(document.getElementById('height').value);
+  const w = parseFloat(document.getElementById('weight').value);
+  if (!h || !w || h < 100 || h > 220 || w < 20 || w > 200) {
+    alert('กรุณาใส่ส่วนสูงและน้ำหนักให้ถูกต้อง');
+    return;
+  }
+  const hm = h / 100;
+  const bmi = w / (hm * hm);
+  const bmiRound = bmi.toFixed(1);
+  const minW = (18.5 * hm * hm).toFixed(1);
+  const maxW = (22.9 * hm * hm).toFixed(1);
+
+  let label, bg, color, advice, pct;
+  if (bmi < 18.5) {
+    label = 'ผอมเกินเกณฑ์'; bg = '#E1F5EE'; color = '#0F6E56';
+    advice = '⚠️ น้ำหนักต่ำกว่าเกณฑ์ ควรปรึกษาแพทย์หรือนักโภชนาการเพื่อเพิ่มน้ำหนักอย่างเหมาะสม และเสริมสารอาหารให้ครบ';
+    pct = Math.max(2, (bmi / 18.5) * 29);
+  } else if (bmi < 23) {
+    label = 'น้ำหนักปกติ ✓'; bg = '#E6F1FB'; color = '#185FA5';
+    advice = '✅ น้ำหนักอยู่ในเกณฑ์ดีมาก รักษาพฤติกรรมการกินและออกกำลังกายให้สม่ำเสมอต่อไป!';
+    pct = 29 + ((bmi - 18.5) / (23 - 18.5)) * 21;
+  } else if (bmi < 30) {
+    label = 'น้ำหนักเกินเกณฑ์'; bg = '#FAEEDA'; color = '#854F0B';
+    advice = '⚠️ น้ำหนักเกินเกณฑ์เล็กน้อย ควรปรับอาหารลดแป้งและน้ำตาล เพิ่มการออกกำลังกายอย่างน้อย 150 นาทีต่อสัปดาห์';
+    pct = 50 + ((bmi - 23) / (30 - 23)) * 20;
+  } else {
+    label = 'อ้วน — ควรระวัง!'; bg = '#FCEBEB'; color = '#A32D2D';
+    advice = '🚨 ค่า BMI สูงกว่าเกณฑ์มาก เสี่ยงต่อโรคเบาหวาน ความดันสูง และโรคหัวใจ ควรปรึกษาแพทย์เพื่อวางแผนลดน้ำหนักอย่างถูกต้อง';
+    pct = Math.min(97, 70 + ((bmi - 30) / 10) * 27);
+  }
+
+  document.getElementById('bmi-val').textContent = bmiRound;
+  const badge = document.getElementById('bmi-badge');
+  badge.textContent = label;
+  badge.style.background = bg;
+  badge.style.color = color;
+  document.getElementById('bar-thumb').style.left = pct.toFixed(1) + '%';
+  document.getElementById('ideal-weight').textContent = minW + '–' + maxW;
+  document.getElementById('used-height').textContent = h;
+  document.getElementById('used-weight').textContent = w;
+  const adv = document.getElementById('advice-card');
+  adv.textContent = advice;
+  adv.style.background = bg;
+  adv.style.color = color;
+
+  const rw = document.getElementById('result-wrap');
+  rw.style.display = 'block';
+  setTimeout(() => rw.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+}
+
+updateSliderTrack('height', 165, 100, 220);
+updateSliderTrack('weight', 60, 20, 200);
+</script>
+</body>
+</html>
